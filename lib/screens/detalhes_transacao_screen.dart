@@ -52,7 +52,15 @@ class DetalhesTransacaoScreen extends StatelessWidget {
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => const FormularioTransacaoScreen(),
+                builder: (_) => FormularioTransacaoScreen(
+                  onSalvar: (descricao, valor) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Edição ainda não implementada'),
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
           ),

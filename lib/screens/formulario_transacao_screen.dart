@@ -1,22 +1,28 @@
+
 import 'package:flutter/material.dart';
 
-/// Serve para cadastrar e (depois) editar uma transação.
 class FormularioTransacaoScreen extends StatefulWidget {
-  const FormularioTransacaoScreen({super.key});
+  final void Function(String descricao, String valor) onSalvar;
+
+  const FormularioTransacaoScreen({
+    super.key,
+    required this.onSalvar,
+  });
 
   @override
   State<FormularioTransacaoScreen> createState() =>
       _FormularioTransacaoScreenState();
 }
 
-class _FormularioTransacaoScreenState extends State<FormularioTransacaoScreen> {
+class _FormularioTransacaoScreenState
+    extends State<FormularioTransacaoScreen> {
+
   final _formKey = GlobalKey<FormState>();
   final _descricaoController = TextEditingController();
   final _valorController = TextEditingController();
 
   @override
   void dispose() {
-    // Libera os controllers para evitar vazamento de memória.
     _descricaoController.dispose();
     _valorController.dispose();
     super.dispose();
@@ -24,17 +30,30 @@ class _FormularioTransacaoScreenState extends State<FormularioTransacaoScreen> {
 
   void _salvar() {
     if (!_formKey.currentState!.validate()) return;
-    // TODO: salvar de verdade pelo serviço.
-    Navigator.pop(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Transação salva com sucesso')),
+
+    final numero = double.parse(
+      _valorController.text.replaceAll(',', '.'),
     );
+
+    final descricao = _descricaoController.text.trim();
+
+    final valor = numero
+        .toStringAsFixed(2)
+        .replaceAll('.', ',');
+
+    // Envia os dados para a tela principal.
+    widget.onSalvar(descricao, valor);
+
+    // Volta para a tela anterior.
+    Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Nova transação')),
+      appBar: AppBar(
+        title: const Text('Nova transação'),
+      ),
       body: Form(
         key: _formKey,
         child: ListView(
@@ -53,27 +72,38 @@ class _FormularioTransacaoScreenState extends State<FormularioTransacaoScreen> {
                 return null;
               },
             ),
+
             const SizedBox(height: 16),
+
             TextFormField(
               controller: _valorController,
               keyboardType:
-                  const TextInputType.numberWithOptions(decimal: true),
+                  const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
               decoration: const InputDecoration(
                 labelText: 'Valor (R\$)',
                 border: OutlineInputBorder(),
               ),
               validator: (v) {
-                // Aceita vírgula ou ponto como separador decimal.
-                final numero =
-                    double.tryParse((v ?? '').replaceAll(',', '.'));
+                final numero = double.tryParse(
+                  (v ?? '').replaceAll(',', '.'),
+                );
+
                 if (numero == null || numero <= 0) {
                   return 'Informe um valor maior que zero';
                 }
+
                 return null;
               },
             ),
+
             const SizedBox(height: 24),
-            FilledButton(onPressed: _salvar, child: const Text('Salvar')),
+
+            FilledButton(
+              onPressed: _salvar,
+              child: const Text('Salvar'),
+            ),
           ],
         ),
       ),
