@@ -20,9 +20,7 @@ class FormularioTransacaoScreen extends StatefulWidget {
       _FormularioTransacaoScreenState();
 }
 
-class _FormularioTransacaoScreenState
-    extends State<FormularioTransacaoScreen> {
-
+class _FormularioTransacaoScreenState extends State<FormularioTransacaoScreen> {
   final _formKey = GlobalKey<FormState>();
   final _descricaoController = TextEditingController();
   final _valorController = TextEditingController();
@@ -47,13 +45,14 @@ class _FormularioTransacaoScreenState
     super.dispose();
   }
 
-    void _salvar() {
+  void _salvar() {
     if (!_formKey.currentState!.validate()) return;
 
     final valor = double.parse(_valorController.text.replaceAll(',', '.'));
     final descricao = _descricaoController.text.trim();
 
-    // Envia os dados para a tela principal e volta.
+    // Envia os dados para quem abriu o formulário e volta.
+    // O true avisa que houve salvamento.
     widget.onSalvar(descricao, valor);
     Navigator.pop(context, true);
   }
@@ -82,38 +81,27 @@ class _FormularioTransacaoScreenState
                 return null;
               },
             ),
-
             const SizedBox(height: 16),
-
             TextFormField(
               controller: _valorController,
-              keyboardType:
-                  const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
               decoration: const InputDecoration(
                 labelText: 'Valor (R\$)',
                 border: OutlineInputBorder(),
               ),
               validator: (v) {
-                final numero = double.tryParse(
-                  (v ?? '').replaceAll(',', '.'),
-                );
-
+                // Aceita vírgula ou ponto como separador decimal.
+                final numero = double.tryParse((v ?? '').replaceAll(',', '.'));
                 if (numero == null || numero <= 0) {
                   return 'Informe um valor maior que zero';
                 }
-
                 return null;
               },
             ),
-
             const SizedBox(height: 24),
-
-            FilledButton(
-              onPressed: _salvar,
-              child: const Text('Salvar'),
-            ),
+            FilledButton(onPressed: _salvar, child: const Text('Salvar')),
           ],
         ),
       ),
