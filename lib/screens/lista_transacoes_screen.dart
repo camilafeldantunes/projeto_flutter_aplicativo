@@ -1,13 +1,21 @@
 
 import 'package:flutter/material.dart';
 import 'detalhes_transacao_screen.dart';
+import 'package:projeto_flutter/models/tipo_transacao.dart';
+import 'package:projeto_flutter/models/transacao.dart';
+import 'package:projeto_flutter/utils/formatadores.dart';
+
 
 class ListaTransacoesScreen extends StatelessWidget {
-  final List<(String, String, String)> transacoes;
+  final List<Transacao> transacoes;
+  final void Function(Transacao) onEditar;
+  final void Function(String id) onExcluir;
 
   const ListaTransacoesScreen({
     super.key,
     required this.transacoes,
+    required this.onEditar,
+    required this.onExcluir,
   });
 
   @override
@@ -32,34 +40,28 @@ class ListaTransacoesScreen extends StatelessWidget {
                 )
               : ListView.builder(
                   itemCount: transacoes.length,
-                  itemBuilder: (context, i) {
-                    final (
-                      descricao,
-                      categoria,
-                      valor
-                    ) = transacoes[i];
+                                    itemBuilder: (context, i) {
+                    final t = transacoes[i];
+                    final receita = t.tipo == TipoTransacao.receita;
 
                     return ListTile(
-                      leading: const Icon(
-                        Icons.arrow_downward,
-                        color: Colors.red,
+                      leading: Icon(
+                        receita ? Icons.arrow_upward : Icons.arrow_downward,
+                        color: receita ? Colors.green : Colors.red,
                       ),
-
-                      title: Text(descricao),
-
-                      subtitle: Text(categoria),
-
-                      trailing: Text('R\$ $valor'),
-
+                      title: Text(t.descricao),
+                      subtitle: Text(t.categoriaId),
+                      trailing: Text('R\$ ${formatarValor(t.valor)}'),
                       onTap: () {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) =>
-                                DetalhesTransacaoScreen(
-                              descricao: descricao,
-                              categoria: categoria,
-                              valor: valor,
+                            builder: (_) => DetalhesTransacaoScreen(
+                              transacao: t,
+                              onEditar: (descricao, valor) => onEditar(
+                                t.copyWith(descricao: descricao, valor: valor),
+                              ),
+                              onExcluir: () => onExcluir(t.id),
                             ),
                           ),
                         );

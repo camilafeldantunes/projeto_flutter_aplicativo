@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 import 'formulario_transacao_screen.dart';
+import 'package:projeto_flutter/models/transacao.dart';
+import 'package:projeto_flutter/utils/formatadores.dart';
 
 class DetalhesTransacaoScreen extends StatelessWidget {
-  final String descricao;
-  final String categoria;
-  final String valor;
+  final Transacao transacao;
+  final void Function(String descricao, double valor) onEditar;
+  final VoidCallback onExcluir;
 
   const DetalhesTransacaoScreen({
     super.key,
-    required this.descricao,
-    required this.categoria,
-    required this.valor,
+    required this.transacao,
+    required this.onEditar,
+    required this.onExcluir,
   });
 
   Future<void> _confirmarExclusao(BuildContext context) async {
@@ -33,11 +35,24 @@ class DetalhesTransacaoScreen extends StatelessWidget {
     );
 
     if (confirmou == true && context.mounted) {
-      // TODO: excluir de verdade pelo serviço.
+      onExcluir(); // a HomeScreen remove e mostra a mensagem
       Navigator.pop(context);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Transação excluída')),
-      );
+    }
+  }
+    Future<void> _editar(BuildContext context) async {
+    final salvou = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => FormularioTransacaoScreen(
+          transacao: transacao,
+          onSalvar: onEditar,
+        ),
+      ),
+    );
+
+    // Volta para a lista, onde o item já aparece atualizado.
+    if (salvou == true && context.mounted) {
+      Navigator.pop(context);
     }
   }
 
@@ -49,20 +64,7 @@ class DetalhesTransacaoScreen extends StatelessWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.edit),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => FormularioTransacaoScreen(
-                  onSalvar: (descricao, valor) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Edição ainda não implementada'),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ),
+            onPressed: () => _editar(context),
           ),
           IconButton(
             icon: const Icon(Icons.delete),
@@ -73,9 +75,18 @@ class DetalhesTransacaoScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          ListTile(title: const Text('Descrição'), subtitle: Text(descricao)),
-          ListTile(title: const Text('Categoria'), subtitle: Text(categoria)),
-          ListTile(title: const Text('Valor'), subtitle: Text('R\$ $valor')),
+                    ListTile(
+            title: const Text('Descrição'),
+            subtitle: Text(transacao.descricao),
+          ),
+          ListTile(
+            title: const Text('Categoria'),
+            subtitle: Text(transacao.categoriaId),
+          ),
+          ListTile(
+            title: const Text('Valor'),
+            subtitle: Text('R\$ ${formatarValor(transacao.valor)}'),
+          ),
         ],
       ),
     );

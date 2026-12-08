@@ -4,6 +4,8 @@ import 'categorias_screen.dart';
 import 'formulario_transacao_screen.dart';
 import 'lista_transacoes_screen.dart';
 import 'resumo_screen.dart';
+import 'package:projeto_flutter/models/tipo_transacao.dart';
+import 'package:projeto_flutter/models/transacao.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -15,11 +17,32 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _indice = 0;
 
-  // Lista compartilhada de transações.
-  final List<(String, String, String)> _transacoes = [
-    ('Almoço', 'Alimentação', '25,50'),
-    ('Ônibus', 'Transporte', '4,80'),
-    ('Cinema', 'Lazer', '32,00'),
+  // TODO: categoriaId guarda o nome até existir o CategoriaService.
+  final List<Transacao> _transacoes = [
+    Transacao(
+      id: '1',
+      descricao: 'Almoço',
+      valor: 25.5,
+      data: DateTime(2026, 12, 1),
+      tipo: TipoTransacao.despesa,
+      categoriaId: 'Alimentação',
+    ),
+    Transacao(
+      id: '2',
+      descricao: 'Ônibus',
+      valor: 4.8,
+      data: DateTime(2026, 12, 2),
+      tipo: TipoTransacao.despesa,
+      categoriaId: 'Transporte',
+    ),
+    Transacao(
+      id: '3',
+      descricao: 'Cinema',
+      valor: 32,
+      data: DateTime(2026, 12, 3),
+      tipo: TipoTransacao.despesa,
+      categoriaId: 'Lazer',
+    ),
   ];
 
   static const _titulos = [
@@ -37,7 +60,14 @@ class _HomeScreenState extends State<HomeScreen> {
             setState(() {
               _transacoes.insert(
                 0,
-                (descricao, 'Outros', valor),
+                Transacao(
+                  id: DateTime.now().microsecondsSinceEpoch.toString(),
+                  descricao: descricao,
+                  valor: valor,
+                  data: DateTime.now(),
+                  tipo: TipoTransacao.despesa,
+                  categoriaId: 'Outros',
+                ),
               );
             });
 
@@ -49,6 +79,27 @@ class _HomeScreenState extends State<HomeScreen> {
           },
         ),
       ),
+    );
+  }
+
+    /// UPDATE: troca a transação que tem o mesmo id.
+  void _editarTransacao(Transacao atualizada) {
+    setState(() {
+      final i = _transacoes.indexWhere((t) => t.id == atualizada.id);
+      if (i != -1) _transacoes[i] = atualizada;
+    });
+    _mostrarMensagem('Transação atualizada');
+  }
+
+  /// DELETE: remove pelo id.
+  void _excluirTransacao(String id) {
+    setState(() => _transacoes.removeWhere((t) => t.id == id));
+    _mostrarMensagem('Transação excluída');
+  }
+
+  void _mostrarMensagem(String texto) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(texto)),
     );
   }
 
@@ -65,6 +116,8 @@ class _HomeScreenState extends State<HomeScreen> {
           const ResumoScreen(),
           ListaTransacoesScreen(
             transacoes: _transacoes,
+            onEditar: _editarTransacao,
+            onExcluir: _excluirTransacao,
           ),
           const CategoriasScreen(),
         ],

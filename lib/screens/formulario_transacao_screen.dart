@@ -1,12 +1,18 @@
 
 import 'package:flutter/material.dart';
+import 'package:projeto_flutter/models/transacao.dart';
+import 'package:projeto_flutter/utils/formatadores.dart';
 
 class FormularioTransacaoScreen extends StatefulWidget {
-  final void Function(String descricao, String valor) onSalvar;
+  final void Function(String descricao, double valor) onSalvar;
+
+  // null = nova transação; preenchida = edição.
+  final Transacao? transacao;
 
   const FormularioTransacaoScreen({
     super.key,
     required this.onSalvar,
+    this.transacao,
   });
 
   @override
@@ -21,6 +27,19 @@ class _FormularioTransacaoScreenState
   final _descricaoController = TextEditingController();
   final _valorController = TextEditingController();
 
+  bool get _editando => widget.transacao != null;
+
+  @override
+  void initState() {
+    super.initState();
+    // Na edição, os campos já começam preenchidos.
+    final t = widget.transacao;
+    if (t != null) {
+      _descricaoController.text = t.descricao;
+      _valorController.text = formatarValor(t.valor);
+    }
+  }
+
   @override
   void dispose() {
     _descricaoController.dispose();
@@ -28,31 +47,22 @@ class _FormularioTransacaoScreenState
     super.dispose();
   }
 
-  void _salvar() {
+    void _salvar() {
     if (!_formKey.currentState!.validate()) return;
 
-    final numero = double.parse(
-      _valorController.text.replaceAll(',', '.'),
-    );
-
+    final valor = double.parse(_valorController.text.replaceAll(',', '.'));
     final descricao = _descricaoController.text.trim();
 
-    final valor = numero
-        .toStringAsFixed(2)
-        .replaceAll('.', ',');
-
-    // Envia os dados para a tela principal.
+    // Envia os dados para a tela principal e volta.
     widget.onSalvar(descricao, valor);
-
-    // Volta para a tela anterior.
-    Navigator.pop(context);
+    Navigator.pop(context, true);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Nova transação'),
+        title: Text(_editando ? 'Editar transação' : 'Nova transação'),
       ),
       body: Form(
         key: _formKey,
