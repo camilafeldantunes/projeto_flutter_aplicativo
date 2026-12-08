@@ -1,12 +1,11 @@
-
 import 'package:flutter/material.dart';
+import '../models/tipo_transacao.dart';
+import '../models/transacao.dart';
+import '../services/transacao_service.dart';
 import 'categorias_screen.dart';
 import 'formulario_transacao_screen.dart';
 import 'lista_transacoes_screen.dart';
 import 'resumo_screen.dart';
-import 'package:projeto_flutter/models/tipo_transacao.dart';
-import 'package:projeto_flutter/models/transacao.dart';
-import 'package:projeto_flutter/services/transacao_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -51,7 +50,7 @@ class _HomeScreenState extends State<HomeScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => FormularioTransacaoScreen(
-          onSalvar: (descricao, valor) async {
+          onSalvar: (descricao, valor, tipo) async {
             try {
               await _service.adicionar(
                 Transacao(
@@ -59,7 +58,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   descricao: descricao,
                   valor: valor,
                   data: DateTime.now(),
-                  tipo: TipoTransacao.despesa,
+                  tipo: tipo,
                   // TODO: categoriaId guarda o nome até existir o
                   // CategoriaService; depois virá do formulário.
                   categoriaId: 'Outros',

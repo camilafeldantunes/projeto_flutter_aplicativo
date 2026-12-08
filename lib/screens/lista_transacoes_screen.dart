@@ -1,12 +1,11 @@
-
 import 'package:flutter/material.dart';
+import '../models/tipo_transacao.dart';
+import '../models/transacao.dart';
+import '../widgets/estado_vazio.dart';
+import '../widgets/item_transacao.dart';
 import 'detalhes_transacao_screen.dart';
-import 'package:projeto_flutter/models/tipo_transacao.dart';
-import 'package:projeto_flutter/models/transacao.dart';
-import 'package:projeto_flutter/utils/formatadores.dart';
 
-
-class ListaTransacoesScreen extends StatelessWidget {
+class ListaTransacoesScreen extends StatefulWidget {
   final List<Transacao> transacoes;
   final void Function(Transacao) onEditar;
   final void Function(String id) onExcluir;
@@ -19,49 +18,73 @@ class ListaTransacoesScreen extends StatelessWidget {
   });
 
   @override
+  State<ListaTransacoesScreen> createState() => _ListaTransacoesScreenState();
+}
+
+class _ListaTransacoesScreenState extends State<ListaTransacoesScreen> {
+  String _busca = '';
+
+  /// Filtra pela descrição ou pela categoria, ignorando maiúsculas.
+  List<Transacao> get _filtradas {
+    final termo = _busca.trim().toLowerCase();
+    if (termo.isEmpty) return widget.transacoes;
+    return widget.transacoes.where((t) {
+      return t.descricao.toLowerCase().contains(termo) ||
+          t.categoriaId.toLowerCase().contains(termo);
+    }).toList();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final lista = _filtradas;
+
     return Column(
       children: [
-        const Padding(
-          padding: EdgeInsets.all(16),
+        Padding(
+          padding: const EdgeInsets.all(16),
           child: TextField(
-            decoration: InputDecoration(
+            onChanged: (texto) => setState(() => _busca = texto),
+            decoration: const InputDecoration(
               prefixIcon: Icon(Icons.search),
               hintText: 'Buscar transação',
               border: OutlineInputBorder(),
             ),
           ),
         ),
-
         Expanded(
-          child: transacoes.isEmpty
-              ? const Center(
-                  child: Text('Nenhuma transação cadastrada'),
+          child: lista.isEmpty
+              ? EstadoVazio(
+                  mensagem: widget.transacoes.isEmpty
+                      ? 'Nenhuma transação cadastrada'
+                      : 'Nenhum resultado para "$_busca"',
+                  icone: Icons.receipt_long_outlined,
                 )
               : ListView.builder(
-                  itemCount: transacoes.length,
-                                    itemBuilder: (context, i) {
-                    final t = transacoes[i];
-                    final receita = t.tipo == TipoTransacao.receita;
+                  itemCount: lista.length,
+                  itemBuilder: (context, i) {
+                    final t = lista[i];
 
-                    return ListTile(
-                      leading: Icon(
-                        receita ? Icons.arrow_upward : Icons.arrow_downward,
-                        color: receita ? Colors.green : Colors.red,
-                      ),
-                      title: Text(t.descricao),
-                      subtitle: Text(t.categoriaId),
-                      trailing: Text('R\$ ${formatarValor(t.valor)}'),
+                    return ItemTransacao(
+                      transacao: t,
                       onTap: () {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
                             builder: (_) => DetalhesTransacaoScreen(
                               transacao: t,
-                              onEditar: (descricao, valor) => onEditar(
-                                t.copyWith(descricao: descricao, valor: valor),
+                              onEditar: (
+                                String descricao,
+                                double valor,
+                                TipoTransacao tipo,
+                              ) =>
+                                  widget.onEditar(
+                                t.copyWith(
+                                  descricao: descricao,
+                                  valor: valor,
+                                  tipo: tipo,
+                                ),
                               ),
-                              onExcluir: () => onExcluir(t.id),
+                              onExcluir: () => widget.onExcluir(t.id),
                             ),
                           ),
                         );

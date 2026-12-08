@@ -1,10 +1,11 @@
-
 import 'package:flutter/material.dart';
-import 'package:projeto_flutter/models/transacao.dart';
-import 'package:projeto_flutter/utils/formatadores.dart';
+import '../models/tipo_transacao.dart';
+import '../models/transacao.dart';
+import '../utils/formatadores.dart';
 
 class FormularioTransacaoScreen extends StatefulWidget {
-  final void Function(String descricao, double valor) onSalvar;
+  final void Function(String descricao, double valor, TipoTransacao tipo)
+      onSalvar;
 
   // null = nova transação; preenchida = edição.
   final Transacao? transacao;
@@ -25,6 +26,9 @@ class _FormularioTransacaoScreenState extends State<FormularioTransacaoScreen> {
   final _descricaoController = TextEditingController();
   final _valorController = TextEditingController();
 
+  // Nova transação começa como despesa, que é o caso mais comum.
+  TipoTransacao _tipo = TipoTransacao.despesa;
+
   bool get _editando => widget.transacao != null;
 
   @override
@@ -35,6 +39,7 @@ class _FormularioTransacaoScreenState extends State<FormularioTransacaoScreen> {
     if (t != null) {
       _descricaoController.text = t.descricao;
       _valorController.text = formatarValor(t.valor);
+      _tipo = t.tipo;
     }
   }
 
@@ -53,7 +58,7 @@ class _FormularioTransacaoScreenState extends State<FormularioTransacaoScreen> {
 
     // Envia os dados para quem abriu o formulário e volta.
     // O true avisa que houve salvamento.
-    widget.onSalvar(descricao, valor);
+    widget.onSalvar(descricao, valor, _tipo);
     Navigator.pop(context, true);
   }
 
@@ -68,6 +73,24 @@ class _FormularioTransacaoScreenState extends State<FormularioTransacaoScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            SegmentedButton<TipoTransacao>(
+              segments: const [
+                ButtonSegment(
+                  value: TipoTransacao.despesa,
+                  label: Text('Despesa'),
+                  icon: Icon(Icons.arrow_downward),
+                ),
+                ButtonSegment(
+                  value: TipoTransacao.receita,
+                  label: Text('Receita'),
+                  icon: Icon(Icons.arrow_upward),
+                ),
+              ],
+              selected: {_tipo},
+              onSelectionChanged: (selecao) =>
+                  setState(() => _tipo = selecao.first),
+            ),
+            const SizedBox(height: 16),
             TextFormField(
               controller: _descricaoController,
               decoration: const InputDecoration(

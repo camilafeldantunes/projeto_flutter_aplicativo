@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/cartao_resumo.dart';
 
 class ResumoScreen extends StatelessWidget {
   const ResumoScreen({super.key});
@@ -9,41 +10,28 @@ class ResumoScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: const [
-        Card(
-          child: Padding(
-            padding: EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Saldo do mês'),
-                SizedBox(height: 8),
-                Text(
-                  'R\$ 1.250,00',
-                  style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
-                ),
-              ],
-            ),
-          ),
+        CartaoResumo(
+          titulo: 'Saldo do mês',
+          valor: 'R\$ 1.250,00',
+          tamanhoValor: 28,
         ),
         SizedBox(height: 8),
         Row(
           children: [
             Expanded(
-              child: Card(
-                child: ListTile(
-                  title: Text('Receitas'),
-                  subtitle: Text('R\$ 2.000,00'),
-                  leading: Icon(Icons.arrow_upward, color: Colors.green),
-                ),
+              child: CartaoResumo(
+                titulo: 'Receitas',
+                valor: 'R\$ 2.000,00',
+                icone: Icons.arrow_upward,
+                cor: Colors.green,
               ),
             ),
             Expanded(
-              child: Card(
-                child: ListTile(
-                  title: Text('Despesas'),
-                  subtitle: Text('R\$ 750,00'),
-                  leading: Icon(Icons.arrow_downward, color: Colors.red),
-                ),
+              child: CartaoResumo(
+                titulo: 'Despesas',
+                valor: 'R\$ 750,00',
+                icone: Icons.arrow_downward,
+                cor: Colors.red,
               ),
             ),
           ],
