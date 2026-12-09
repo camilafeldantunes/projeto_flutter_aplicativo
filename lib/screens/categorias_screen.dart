@@ -1,14 +1,15 @@
-
 import 'package:flutter/material.dart';
 
 import '../models/categoria.dart';
 import '../models/tipo_transacao.dart';
 import '../services/categoria_service.dart';
+import '../widgets/dialogo_categoria.dart';
 
 class CategoriasScreen extends StatefulWidget {
+  /// Avisa a tela pai que as categorias mudaram (para recarregar as outras abas).
   final VoidCallback? onAlterado;
 
-  const CategoriasScreen({super.key, this.onAlterado,});
+  const CategoriasScreen({super.key, this.onAlterado});
 
   @override
   State<CategoriasScreen> createState() => _CategoriasScreenState();
@@ -45,196 +46,50 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
   }
 
   void _mensagem(String texto) {
+    if (!mounted) return;
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(texto)),
     );
   }
 
+  /// Abre o diálogo de criação (categoria nula) ou edição.
+  /// A gravação acontece aqui, via service; o diálogo só coleta os dados.
   Future<void> _abrirFormulario({Categoria? categoria}) async {
-    final nomeController = TextEditingController(
-      text: categoria?.nome ?? '',
-    );
-
-    TipoTransacao tipo = categoria?.tipo ?? TipoTransacao.despesa;
-    int cor = categoria?.cor ?? 0xFF2196F3;
-
-    const cores = [
-      0xFF4CAF50,
-      0xFF2196F3,
-      0xFFFF9800,
-      0xFF9C27B0,
-      0xFFF44336,
-      0xFF009688,
-      0xFF795548,
-      0xFF607D8B,
-    ];
-
-    final resultado = await showDialog<bool>(
+    final salvou = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, atualizarDialogo) {
-            return AlertDialog(
-              title: Text(
-                categoria == null
-                    ? 'Nova categoria'
-                    : 'Editar categoria',
-              ),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: nomeController,
-                      autofocus: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Nome da categoria',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    DropdownButtonFormField<TipoTransacao>(
-                      initialValue: tipo,
-                      decoration: const InputDecoration(
-                        labelText: 'Tipo',
-                        border: OutlineInputBorder(),
-                      ),
-                      items: const [
-                        DropdownMenuItem(
-                          value: TipoTransacao.receita,
-                          child: Text('Receita'),
-                        ),
-                        DropdownMenuItem(
-                          value: TipoTransacao.despesa,
-                          child: Text('Despesa'),
-                        ),
-                      ],
-                      onChanged: (valor) {
-                        if (valor != null) {
-                          atualizarDialogo(() => tipo = valor);
-                        }
-                      },
-                    ),
-                    const SizedBox(height: 16),
-                    const Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text('Cor da categoria'),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 12,
-                      runSpacing: 12,
-                      children: [
-                        for (final corOpcao in cores)
-                          GestureDetector(
-                            onTap: () {
-                              atualizarDialogo(() => cor = corOpcao);
-                            },
-                            child: CircleAvatar(
-                              radius: 19,
-                              backgroundColor: Color(corOpcao),
-                              child: cor == corOpcao
-                                  ? const Icon(
-                                      Icons.check,
-                                      color: Colors.white,
-                                    )
-                                  : null,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(dialogContext, false),
-                  child: const Text('Cancelar'),
-                ),
-                FilledButton(
-                  onPressed: () async {
-                    final nome = nomeController.text.trim();
-
-                    if (nome.length < 2) {
-                      _mensagem(
-                        'Informe um nome com pelo menos 2 caracteres.',
-                      );
-                      return;
-                    }
-
-                    try {
-                      if (categoria == null) {
-                        await _service.adicionar(
-                          Categoria(
-                            id: DateTime.now()
-                                .microsecondsSinceEpoch
-                                .toString(),
-                            nome: nome,
-                            tipo: tipo,
-                            cor: cor,
-                          ),
-                        );
-                      } else {
-                        await _service.atualizar(
-                          categoria.copyWith(
-                            nome: nome,
-                            tipo: tipo,
-                            cor: cor,
-                          ),
-                        );
-                      }
-
-                      if (dialogContext.mounted) {
-                        Navigator.pop(dialogContext, true);
-                      }
-                    } catch (e) {
-                      if (dialogContext.mounted) {
-                        ScaffoldMessenger.of(dialogContext).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              e.toString().replaceFirst('Exception: ', ''),
-                            ),
-                          ),
-                        );
-                      }
-                    }
-                  },
-                  child: const Text('Salvar'),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      builder: (_) => DialogoCategoria(
+        categoria: categoria,
+        onSalvar: (nova) {
+          return categoria == null
+              ? _service.adicionar(nova)
+              : _service.atualizar(nova);
+        },
+      ),
     );
 
-    nomeController.dispose();
+    if (salvou != true) return;
 
-    if (resultado == true) {
-      await _carregar();
-      widget.onAlterado?.call();
-
-      if (mounted) {
-        _mensagem('Categoria salva com sucesso!');
-      }
-    }
+    await _carregar();
+    widget.onAlterado?.call();
+    _mensagem('Categoria salva com sucesso!');
   }
 
   Future<void> _excluir(Categoria categoria) async {
     final confirmar = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         title: const Text('Excluir categoria'),
         content: Text(
           'Deseja realmente excluir "${categoria.nome}"?',
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('Cancelar'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text('Excluir'),
           ),
         ],
@@ -247,16 +102,9 @@ class _CategoriasScreenState extends State<CategoriasScreen> {
       await _service.excluir(categoria.id);
       await _carregar();
       widget.onAlterado?.call();
-
-      if (mounted) {
-        _mensagem('Categoria excluída com sucesso!');
-      }
+      _mensagem('Categoria excluída com sucesso!');
     } catch (e) {
-      if (mounted) {
-        _mensagem(
-          e.toString().replaceFirst('Exception: ', ''),
-        );
-      }
+      _mensagem(e.toString().replaceFirst('Exception: ', ''));
     }
   }
 

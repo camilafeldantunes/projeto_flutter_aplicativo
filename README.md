@@ -113,6 +113,7 @@ As versões exatas estão em `pubspec.yaml` e `pubspec.lock`.
 │   ├── widgets/
 │   │   ├── cartao_resumo.dart             # Cartão com título e valor
 │   │   ├── item_transacao.dart            # Linha da lista de transações
+|   |   ├── dialogo_categoria.dart         # Diálogo de criação/edição de categoria
 │   │   └── estado_vazio.dart              # Mensagem de lista vazia
 │   └── utils/
 │       └── formatadores.dart              # Formatação de valores (25.5 → "25,50")
