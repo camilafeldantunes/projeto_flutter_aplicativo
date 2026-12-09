@@ -1,7 +1,6 @@
+
 import 'package:flutter/material.dart';
 
-/// Cartão com um título e um valor, usado no Resumo
-/// (saldo, receitas e despesas).
 class CartaoResumo extends StatelessWidget {
   final String titulo;
   final String valor;
@@ -22,28 +21,45 @@ class CartaoResumo extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 if (icone != null) ...[
-                  Icon(icone, color: cor, size: 18),
+                  Icon(
+                    icone,
+                    color: cor,
+                    size: 18,
+                  ),
                   const SizedBox(width: 6),
                 ],
-                Text(titulo),
+                Expanded(
+                  child: Text(
+                    titulo,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 8),
-            // FittedBox evita overflow quando o valor é grande.
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                valor,
-                style: TextStyle(
-                  fontSize: tamanhoValor,
-                  fontWeight: FontWeight.bold,
+            SizedBox(
+              width: double.infinity,
+              child: FittedBox(
+                alignment: Alignment.centerLeft,
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  valor,
+                  style: TextStyle(
+                    fontSize: tamanhoValor,
+                    fontWeight: FontWeight.bold,
+                    color: cor,
+                  ),
                 ),
               ),
             ),

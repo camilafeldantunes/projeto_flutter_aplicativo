@@ -135,6 +135,7 @@ class _HomeScreenState extends State<HomeScreen> {
               index: _indice,
               children: [
                 ResumoScreen(
+                  key: ValueKey('resumo_$_versaoCategorias'),
                   transacoes: _transacoes,
                 ),
                 ListaTransacoesScreen(

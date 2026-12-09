@@ -73,17 +73,45 @@ class _ItemTransacaoState extends State<ItemTransacao> {
     final receita =
         widget.transacao.tipo == TipoTransacao.receita;
 
-    return ListTile(
-      leading: Icon(
-        receita ? Icons.arrow_upward : Icons.arrow_downward,
-        color: receita ? Colors.green : Colors.red,
+    return Card(
+      margin: const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 4,
       ),
-      title: Text(widget.transacao.descricao),
-      subtitle: Text(_nomeCategoria),
-      trailing: Text(
-        'R\$ ${formatarValor(widget.transacao.valor)}',
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 4,
+        ),
+        leading: Icon(
+          receita ? Icons.arrow_upward : Icons.arrow_downward,
+          color: receita ? Colors.green : Colors.red,
+        ),
+        title: Text(
+          widget.transacao.descricao,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        subtitle: Text(
+          _nomeCategoria,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        trailing: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 105),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerRight,
+            child: Text(
+              'R\$ ${formatarValor(widget.transacao.valor)}',
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+        onTap: widget.onTap,
       ),
-      onTap: widget.onTap,
     );
   }
 }
