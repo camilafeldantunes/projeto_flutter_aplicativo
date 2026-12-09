@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import '../models/tipo_transacao.dart';
 import '../models/transacao.dart';
@@ -18,10 +19,15 @@ class _HomeScreenState extends State<HomeScreen> {
   int _indice = 0;
 
   final _service = TransacaoService();
+
   List<Transacao> _transacoes = [];
   bool _carregando = true;
 
-  static const _titulos = ['Resumo', 'Transações', 'Categorias'];
+  static const _titulos = [
+    'Resumo',
+    'Transações',
+    'Categorias',
+  ];
 
   @override
   void initState() {
@@ -29,20 +35,47 @@ class _HomeScreenState extends State<HomeScreen> {
     _carregar();
   }
 
-  /// Lê as transações salvas e atualiza a tela.
   Future<void> _carregar() async {
     try {
       final lista = await _service.listar();
+
       if (!mounted) return;
+
       setState(() {
         _transacoes = lista;
         _carregando = false;
       });
     } catch (e) {
       if (!mounted) return;
+
       setState(() => _carregando = false);
-      _mostrarMensagem('Não foi possível carregar as transações');
+
+      _mostrarMensagem(
+        'Não foi possível carregar as transações',
+      );
     }
+  }
+
+  // CREATE
+  Future<void> _salvarTransacao(
+    String descricao,
+    double valor,
+    TipoTransacao tipo,
+  ) async {
+    await _service.adicionar(
+      Transacao(
+        id: DateTime.now().microsecondsSinceEpoch.toString(),
+        descricao: descricao,
+        valor: valor,
+        data: DateTime.now(),
+        tipo: tipo,
+        categoriaId: 'Outros',
+      ),
+    );
+
+    await _carregar();
+
+    _mostrarMensagem('Transação salva com sucesso');
   }
 
   void _abrirFormulario() {
@@ -50,79 +83,70 @@ class _HomeScreenState extends State<HomeScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => FormularioTransacaoScreen(
-          onSalvar: (descricao, valor, tipo) async {
-            try {
-              await _service.adicionar(
-                Transacao(
-                  id: DateTime.now().microsecondsSinceEpoch.toString(),
-                  descricao: descricao,
-                  valor: valor,
-                  data: DateTime.now(),
-                  tipo: tipo,
-                  // TODO: categoriaId guarda o nome até existir o
-                  // CategoriaService; depois virá do formulário.
-                  categoriaId: 'Outros',
-                ),
-              );
-              await _carregar();
-              _mostrarMensagem('Transação salva com sucesso');
-            } catch (e) {
-              _mostrarMensagem('Erro ao salvar a transação');
-            }
-          },
+          onSalvar: _salvarTransacao,
         ),
       ),
     );
   }
 
-  /// UPDATE
-  Future<void> _editarTransacao(Transacao atualizada) async {
-    try {
-      await _service.atualizar(atualizada);
-      await _carregar();
-      _mostrarMensagem('Transação atualizada');
-    } catch (e) {
-      _mostrarMensagem('Erro ao atualizar a transação');
-    }
+  // UPDATE
+  Future<void> _editarTransacao(
+    Transacao atualizada,
+  ) async {
+    await _service.atualizar(atualizada);
+
+    await _carregar();
+
+    _mostrarMensagem('Transação atualizada');
   }
 
-  /// DELETE
+  // DELETE
   Future<void> _excluirTransacao(String id) async {
-    try {
-      await _service.excluir(id);
-      await _carregar();
-      _mostrarMensagem('Transação excluída');
-    } catch (e) {
-      _mostrarMensagem('Erro ao excluir a transação');
-    }
+    await _service.excluir(id);
+
+    await _carregar();
+
+    _mostrarMensagem('Transação excluída');
   }
 
   void _mostrarMensagem(String texto) {
-    // O widget pode ter saído da tela durante o await.
     if (!mounted) return;
+
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(texto)),
+      SnackBar(
+        content: Text(texto),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(_titulos[_indice])),
+      appBar: AppBar(
+        title: Text(_titulos[_indice]),
+      ),
+
       body: _carregando
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(
+              child: CircularProgressIndicator(),
+            )
           : IndexedStack(
               index: _indice,
               children: [
-                const ResumoScreen(),
+                ResumoScreen(
+                  transacoes: _transacoes,
+                ),
+
                 ListaTransacoesScreen(
                   transacoes: _transacoes,
                   onEditar: _editarTransacao,
                   onExcluir: _excluirTransacao,
                 ),
+
                 const CategoriasScreen(),
               ],
             ),
+
       floatingActionButton: _indice == 2
           ? null
           : FloatingActionButton.extended(
@@ -130,12 +154,23 @@ class _HomeScreenState extends State<HomeScreen> {
               icon: const Icon(Icons.add),
               label: const Text('Nova transação'),
             ),
+
       bottomNavigationBar: NavigationBar(
         selectedIndex: _indice,
-        onDestinationSelected: (i) => setState(() => _indice = i),
+        onDestinationSelected: (i) {
+          setState(() {
+            _indice = i;
+          });
+        },
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.dashboard), label: 'Resumo'),
-          NavigationDestination(icon: Icon(Icons.list), label: 'Transações'),
+          NavigationDestination(
+            icon: Icon(Icons.dashboard),
+            label: 'Resumo',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.list),
+            label: 'Transações',
+          ),
           NavigationDestination(
             icon: Icon(Icons.category),
             label: 'Categorias',

@@ -1,13 +1,18 @@
+
 import 'package:flutter/material.dart';
 import '../models/tipo_transacao.dart';
 import '../models/transacao.dart';
 import '../utils/formatadores.dart';
 
-class FormularioTransacaoScreen extends StatefulWidget {
-  final void Function(String descricao, double valor, TipoTransacao tipo)
-      onSalvar;
+typedef SalvarTransacaoCallback = Future<void> Function(
+  String descricao,
+  double valor,
+  TipoTransacao tipo,
+);
 
-  // null = nova transação; preenchida = edição.
+class FormularioTransacaoScreen extends StatefulWidget {
+  final SalvarTransacaoCallback onSalvar;
+
   final Transacao? transacao;
 
   const FormularioTransacaoScreen({
@@ -21,21 +26,26 @@ class FormularioTransacaoScreen extends StatefulWidget {
       _FormularioTransacaoScreenState();
 }
 
-class _FormularioTransacaoScreenState extends State<FormularioTransacaoScreen> {
+class _FormularioTransacaoScreenState
+    extends State<FormularioTransacaoScreen> {
+
   final _formKey = GlobalKey<FormState>();
+
   final _descricaoController = TextEditingController();
   final _valorController = TextEditingController();
 
-  // Nova transação começa como despesa, que é o caso mais comum.
   TipoTransacao _tipo = TipoTransacao.despesa;
+
+  bool _salvando = false;
 
   bool get _editando => widget.transacao != null;
 
   @override
   void initState() {
     super.initState();
-    // Na edição, os campos já começam preenchidos.
+
     final t = widget.transacao;
+
     if (t != null) {
       _descricaoController.text = t.descricao;
       _valorController.text = formatarValor(t.valor);
@@ -47,31 +57,78 @@ class _FormularioTransacaoScreenState extends State<FormularioTransacaoScreen> {
   void dispose() {
     _descricaoController.dispose();
     _valorController.dispose();
+
     super.dispose();
   }
 
-  void _salvar() {
+  Future<void> _salvar() async {
+
+    // Impede dois salvamentos simultâneos.
+    if (_salvando) return;
+
     if (!_formKey.currentState!.validate()) return;
 
-    final valor = double.parse(_valorController.text.replaceAll(',', '.'));
-    final descricao = _descricaoController.text.trim();
+    setState(() {
+      _salvando = true;
+    });
 
-    // Envia os dados para quem abriu o formulário e volta.
-    // O true avisa que houve salvamento.
-    widget.onSalvar(descricao, valor, _tipo);
-    Navigator.pop(context, true);
+    try {
+      final valor = double.parse(
+        _valorController.text
+            .trim()
+            .replaceAll(',', '.'),
+      );
+
+      final descricao = _descricaoController.text.trim();
+
+      // Aguarda a gravação antes de fechar a tela.
+      await widget.onSalvar(
+        descricao,
+        valor,
+        _tipo,
+      );
+
+      if (mounted) {
+        Navigator.pop(context, true);
+      }
+
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Não foi possível salvar a transação',
+            ),
+          ),
+        );
+      }
+
+    } finally {
+      if (mounted) {
+        setState(() {
+          _salvando = false;
+        });
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(_editando ? 'Editar transação' : 'Nova transação'),
+        title: Text(
+          _editando
+              ? 'Editar transação'
+              : 'Nova transação',
+        ),
       ),
+
       body: Form(
         key: _formKey,
+
         child: ListView(
           padding: const EdgeInsets.all(16),
+
           children: [
             SegmentedButton<TipoTransacao>(
               segments: const [
@@ -80,51 +137,91 @@ class _FormularioTransacaoScreenState extends State<FormularioTransacaoScreen> {
                   label: Text('Despesa'),
                   icon: Icon(Icons.arrow_downward),
                 ),
+
                 ButtonSegment(
                   value: TipoTransacao.receita,
                   label: Text('Receita'),
                   icon: Icon(Icons.arrow_upward),
                 ),
               ],
+
               selected: {_tipo},
-              onSelectionChanged: (selecao) =>
-                  setState(() => _tipo = selecao.first),
+
+              onSelectionChanged: _salvando
+                  ? null
+                  : (selecao) {
+                      setState(() {
+                        _tipo = selecao.first;
+                      });
+                    },
             ),
+
             const SizedBox(height: 16),
+
             TextFormField(
               controller: _descricaoController,
+              enabled: !_salvando,
+
               decoration: const InputDecoration(
                 labelText: 'Descrição',
                 border: OutlineInputBorder(),
               ),
+
               validator: (v) {
                 if (v == null || v.trim().length < 3) {
                   return 'Informe ao menos 3 caracteres';
                 }
+
                 return null;
               },
             ),
+
             const SizedBox(height: 16),
+
             TextFormField(
               controller: _valorController,
-              keyboardType: const TextInputType.numberWithOptions(
+              enabled: !_salvando,
+
+              keyboardType:
+                  const TextInputType.numberWithOptions(
                 decimal: true,
               ),
+
               decoration: const InputDecoration(
                 labelText: 'Valor (R\$)',
                 border: OutlineInputBorder(),
               ),
+
               validator: (v) {
-                // Aceita vírgula ou ponto como separador decimal.
-                final numero = double.tryParse((v ?? '').replaceAll(',', '.'));
-                if (numero == null || numero <= 0) {
+                final numero = double.tryParse(
+                  (v ?? '').trim().replaceAll(',', '.'),
+                );
+
+                if (numero == null ||
+                    !numero.isFinite ||
+                    numero <= 0) {
                   return 'Informe um valor maior que zero';
                 }
+
                 return null;
               },
             ),
+
             const SizedBox(height: 24),
-            FilledButton(onPressed: _salvar, child: const Text('Salvar')),
+
+            FilledButton(
+              onPressed: _salvando ? null : _salvar,
+
+              child: _salvando
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                      ),
+                    )
+                  : const Text('Salvar'),
+            ),
           ],
         ),
       ),

@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'screens/home_screen.dart';
 
@@ -13,10 +14,14 @@ class FinancasApp extends StatelessWidget {
     return MaterialApp(
       title: 'Controle Financeiro',
       debugShowCheckedModeBanner: false,
+
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.teal,
+        ),
         useMaterial3: true,
       ),
+
       home: const HomeScreen(),
     );
   }

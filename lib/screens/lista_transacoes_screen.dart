@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import '../models/tipo_transacao.dart';
 import '../models/transacao.dart';
@@ -7,8 +8,10 @@ import 'detalhes_transacao_screen.dart';
 
 class ListaTransacoesScreen extends StatefulWidget {
   final List<Transacao> transacoes;
-  final void Function(Transacao) onEditar;
-  final void Function(String id) onExcluir;
+
+  final Future<void> Function(Transacao) onEditar;
+
+  final Future<void> Function(String id) onExcluir;
 
   const ListaTransacoesScreen({
     super.key,
@@ -18,16 +21,22 @@ class ListaTransacoesScreen extends StatefulWidget {
   });
 
   @override
-  State<ListaTransacoesScreen> createState() => _ListaTransacoesScreenState();
+  State<ListaTransacoesScreen> createState() =>
+      _ListaTransacoesScreenState();
 }
 
-class _ListaTransacoesScreenState extends State<ListaTransacoesScreen> {
+class _ListaTransacoesScreenState
+    extends State<ListaTransacoesScreen> {
+
   String _busca = '';
 
-  /// Filtra pela descrição ou pela categoria, ignorando maiúsculas.
   List<Transacao> get _filtradas {
     final termo = _busca.trim().toLowerCase();
-    if (termo.isEmpty) return widget.transacoes;
+
+    if (termo.isEmpty) {
+      return widget.transacoes;
+    }
+
     return widget.transacoes.where((t) {
       return t.descricao.toLowerCase().contains(termo) ||
           t.categoriaId.toLowerCase().contains(termo);
@@ -42,8 +51,14 @@ class _ListaTransacoesScreenState extends State<ListaTransacoesScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.all(16),
+
           child: TextField(
-            onChanged: (texto) => setState(() => _busca = texto),
+            onChanged: (texto) {
+              setState(() {
+                _busca = texto;
+              });
+            },
+
             decoration: const InputDecoration(
               prefixIcon: Icon(Icons.search),
               hintText: 'Buscar transação',
@@ -51,40 +66,50 @@ class _ListaTransacoesScreenState extends State<ListaTransacoesScreen> {
             ),
           ),
         ),
+
         Expanded(
           child: lista.isEmpty
               ? EstadoVazio(
                   mensagem: widget.transacoes.isEmpty
                       ? 'Nenhuma transação cadastrada'
                       : 'Nenhum resultado para "$_busca"',
+
                   icone: Icons.receipt_long_outlined,
                 )
+
               : ListView.builder(
                   itemCount: lista.length,
+
                   itemBuilder: (context, i) {
                     final t = lista[i];
 
                     return ItemTransacao(
                       transacao: t,
+
                       onTap: () {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
                             builder: (_) => DetalhesTransacaoScreen(
                               transacao: t,
+
                               onEditar: (
                                 String descricao,
                                 double valor,
                                 TipoTransacao tipo,
-                              ) =>
-                                  widget.onEditar(
-                                t.copyWith(
-                                  descricao: descricao,
-                                  valor: valor,
-                                  tipo: tipo,
-                                ),
-                              ),
-                              onExcluir: () => widget.onExcluir(t.id),
+                              ) {
+                                return widget.onEditar(
+                                  t.copyWith(
+                                    descricao: descricao,
+                                    valor: valor,
+                                    tipo: tipo,
+                                  ),
+                                );
+                              },
+
+                              onExcluir: () {
+                                return widget.onExcluir(t.id);
+                              },
                             ),
                           ),
                         );
