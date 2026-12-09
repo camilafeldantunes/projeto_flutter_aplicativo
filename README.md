@@ -176,8 +176,6 @@ Entrar no main.dart e clicar em executar no VSCode
 
 ## 8. Prints das telas
 
-> Salve os prints em `docs/imagens/` com estes nomes (ou ajuste os caminhos abaixo).
-
 | Resumo | Transações |
 |:------:|:----------:|
 | ![Tela de resumo](docs/imagens/tela-resumo.png) | ![Lista de transações](docs/imagens/tela-transacoes.png) |
