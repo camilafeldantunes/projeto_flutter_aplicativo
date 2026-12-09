@@ -1,6 +1,6 @@
 
 import 'package:flutter/material.dart';
-import '../models/tipo_transacao.dart';
+
 import '../models/transacao.dart';
 import '../widgets/estado_vazio.dart';
 import '../widgets/item_transacao.dart';
@@ -27,7 +27,6 @@ class ListaTransacoesScreen extends StatefulWidget {
 
 class _ListaTransacoesScreenState
     extends State<ListaTransacoesScreen> {
-
   String _busca = '';
 
   List<Transacao> get _filtradas {
@@ -51,14 +50,12 @@ class _ListaTransacoesScreenState
       children: [
         Padding(
           padding: const EdgeInsets.all(16),
-
           child: TextField(
             onChanged: (texto) {
               setState(() {
                 _busca = texto;
               });
             },
-
             decoration: const InputDecoration(
               prefixIcon: Icon(Icons.search),
               hintText: 'Buscar transação',
@@ -66,47 +63,44 @@ class _ListaTransacoesScreenState
             ),
           ),
         ),
-
         Expanded(
           child: lista.isEmpty
               ? EstadoVazio(
                   mensagem: widget.transacoes.isEmpty
                       ? 'Nenhuma transação cadastrada'
                       : 'Nenhum resultado para "$_busca"',
-
                   icone: Icons.receipt_long_outlined,
                 )
-
               : ListView.builder(
                   itemCount: lista.length,
-
                   itemBuilder: (context, i) {
                     final t = lista[i];
 
                     return ItemTransacao(
                       transacao: t,
-
                       onTap: () {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
                             builder: (_) => DetalhesTransacaoScreen(
                               transacao: t,
-
                               onEditar: (
                                 String descricao,
                                 double valor,
-                                TipoTransacao tipo,
+                                tipo,
+                                String categoriaId,
+                                DateTime data,
                               ) {
                                 return widget.onEditar(
                                   t.copyWith(
                                     descricao: descricao,
                                     valor: valor,
                                     tipo: tipo,
+                                    categoriaId: categoriaId,
+                                    data: data,
                                   ),
                                 );
                               },
-
                               onExcluir: () {
                                 return widget.onExcluir(t.id);
                               },
