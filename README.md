@@ -267,6 +267,6 @@ O gráfico se atualiza sempre que o usuário cria, edita ou exclui transações 
 
 ## 13. Vídeo de apresentação
 
-▶️ **[PREENCHER: link do vídeo no YouTube, publicado como "não listado"]**
+▶️ **[Link para o vídeo](https://youtu.be/dJVuQYLv5fw)**
 
 ---
